@@ -64,6 +64,9 @@ SleepType: TypeAlias = int | float | None
 Elements: TypeAlias = Element | Iterable[Element] | None
 
 POLL_INTERVAL = 0.05
+CLICK_HOLD = 0.05
+"""Seconds a button stays pressed in a click, and between the clicks of a double or triple click: a press and a
+release sent at once may be merged by a KVM, which loses the click."""
 
 
 def _local_driver() -> Driver:
@@ -1016,8 +1019,11 @@ class Controller:
 
     def _click(self, on: Element | None, button: Button, count: int) -> None:
         self._move_and_pause(on)
-        for _ in range(count):
+        for index in range(count):
+            if index:
+                sleep_(CLICK_HOLD)
             self._driver.mouse_down(button)
+            sleep_(CLICK_HOLD)
             self._driver.mouse_up(button)
 
     def _down(self, *args: Key | Button) -> None:

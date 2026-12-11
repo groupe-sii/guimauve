@@ -620,12 +620,19 @@ For VNC mode: closes the remote session.
 
 ### The `sleep` parameter
 
-Every action method accepts an optional `sleep` keyword argument (in seconds) that overrides the global `Parameters.sleep` delay for that specific call.
+`Parameters.sleep` (0.1 s by default) is a pause, in seconds, that gives the screen time to react. It applies:
+
+- **after each action** (`click`, `move`, `scroll`, `drag`, `type`, `press`, `browse_menu`…), so the next one sees the screen it changed. `wait`, `locate`, `down`, `up` and `hold` do not pause;
+- **between moving to an element and acting on it**, in `click`, `scroll` and `drag`, so the target can react to the hover. A `click` on an element thus pauses twice.
+
+Every action method accepts an optional `sleep` keyword argument (in seconds) that overrides the pause after that specific call. The pause before acting on the element keeps the global value.
 
 ```python
 ui.click(on=Elements.BUTTON, sleep=1.5)   # Wait 1.5s after this click
 ui.type("text", sleep=0)                  # No delay after this type
 ```
+
+When the machine shows the result of an action late, as through a KVM or a slow VNC server, raise the global value, or pass `sleep` to the actions that change the screen. A click also holds the button for 50 ms, and leaves as long between the clicks of a double or triple click, so that a KVM does not merge the press and the release.
 
 ---
 
@@ -649,7 +656,7 @@ ui = Controller(parameters=params)
 | `vnc` | `VNC` | `None` | VNC connection settings. Required when `execution_mode="vnc"`. |
 | `debug_elements` | `bool` | `False` | If `True`, opens the Integrated Editor when an element is invalid or not found instead of raising an exception. |
 | `debug_replays` | `bool` | `False` | Enables replay debugging. |
-| `sleep` | `int \| float` | `0` | Global delay in seconds applied after every action. Must be positive. |
+| `sleep` | `int \| float` | `0.1` | Pause in seconds after every action, and between moving to an element and acting on it. Must be positive or zero. See [The `sleep` parameter](#the-sleep-parameter). |
 | `pause_shortcut` | `list[Key]` | `[CTRL, SHIFT, ALT]` | Key combination that pauses the controller. Press again to resume. |
 | `screenshot` | `Screenshot` | see below | Automated screenshot configuration. |
 | `checks` | `Checks` | see below | Optional environment checks run at startup. All disabled by default. |

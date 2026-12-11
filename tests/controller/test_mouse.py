@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
 
+import guimauve.controller as controller_module
+from guimauve.controller import CLICK_HOLD
 from guimauve.detection.detector import Match, Point
 from guimauve.drivers.driver import Screen
 from guimauve.enums import Button, MouseDirection
@@ -42,7 +44,7 @@ def test_move_with_speed_interpolates_from_current_position(controller, inputs):
 
 
 def test_move_with_speed_lasts_distance_over_speed(controller, sleeps):
-    controller.move(on=at(100, 0, mouse_speed=100))
+    controller.move(on=at(100, 0, mouse_speed=100), sleep=0)
     assert sum(sleeps) == pytest.approx(1.0, rel=0.02)
 
 
@@ -111,15 +113,52 @@ def test_sleep_argument_overrides_default_sleep(make_controller, sleeps):
     assert sleeps[-1] == 0.5
 
 
+def pauses(sleeps) -> list[float]:
+    """The delays, without the ones that hold the buttons of a click."""
+    return [delay for delay in sleeps if delay != CLICK_HOLD]
+
+
 @pytest.mark.parametrize("action", ["click", "double_click", "triple_click", "right_click", "scroll", "drag"])
 def test_action_on_element_pauses_after_move_then_sleeps(make_controller, sleeps, action):
     getattr(make_controller(parameters={"sleep": 0.2}), action)(on=at(10, 20))
-    assert sleeps == [0.2, 0.2]
+    assert pauses(sleeps) == [0.2, 0.2]
 
 
 def test_sleep_argument_does_not_change_pause_after_move(make_controller, sleeps):
     make_controller(parameters={"sleep": 0.2}).click(on=at(10, 20), sleep=0.5)
-    assert sleeps == [0.2, 0.5]
+    assert pauses(sleeps) == [0.2, 0.5]
+
+
+def test_default_sleep_after_an_action(controller, sleeps):
+    controller.click(on=at(10, 20))
+    assert pauses(sleeps) == [0.1, 0.1]
+
+
+@pytest.fixture
+def timeline(fake_driver, monkeypatch):
+    """The driver calls with the delays among them, in order."""
+    monkeypatch.setattr(controller_module, "sleep_", lambda delay: fake_driver.calls.append(("sleep", delay)))
+
+    def calls() -> list[tuple]:
+        return [call for call in fake_driver.calls if call[0] not in ("mouse_position", "capture")]
+
+    return calls
+
+
+def test_click_holds_the_button(controller, timeline):
+    controller.click(sleep=0)
+    assert timeline() == [
+        ("mouse_down", Button.LEFT),
+        ("sleep", CLICK_HOLD),
+        ("mouse_up", Button.LEFT),
+        ("sleep", 0),
+    ]
+
+
+def test_clicks_of_a_double_click_are_apart(controller, timeline):
+    controller.double_click(button=Button.RIGHT, sleep=0)
+    hold, down, up = ("sleep", CLICK_HOLD), ("mouse_down", Button.RIGHT), ("mouse_up", Button.RIGHT)
+    assert timeline() == [down, hold, up, hold, down, hold, up, ("sleep", 0)]
 
 
 # --- several screens ---

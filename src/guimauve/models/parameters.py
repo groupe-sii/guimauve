@@ -188,7 +188,7 @@ class Checks(Model):
 class Parameters(Model):
     execution_mode: Literal["local", "vnc"] = "local"
     vnc: VNC | None = None
-    sleep: NonNegativeFloat = 0.0
+    sleep: NonNegativeFloat = 0.1
     pause_shortcut: list[Key] = [Key.CTRL, Key.SHIFT, Key.ALT]
     screenshot: Screenshot = Screenshot()
     checks: Checks = Checks()
