@@ -121,6 +121,27 @@ def test_wait_succeeds_only_if_every_element_does(controller, detectors, needle_
     assert not result.get("gone").success
 
 
+def captures(fake_driver) -> int:
+    return sum(call[0] == "capture" for call in fake_driver.calls)
+
+
+def test_wait_searches_its_elements_on_shared_captures(controller, detectors, needle_path, fake_driver):
+    detectors["template"].matches = [match(1, 2)]
+
+    result = controller.wait(on=[image(needle_path, name=name) for name in ("a", "b", "c")])
+
+    assert result
+    assert captures(fake_driver) == 1  # found at the first search: one capture for the three
+
+
+def test_wait_captures_again_for_each_search(controller, detectors, needle_path, fake_driver):
+    controller.wait(on=image(needle_path, timeout=0.2))
+
+    searches = len(detectors["template"].calls)
+    assert searches > 1
+    assert captures(fake_driver) == searches  # every search on a new capture
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
