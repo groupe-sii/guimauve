@@ -25,6 +25,7 @@ class Icon(StrEnum):
     CIRCLE_ALERT = "circle-alert"
     COPY = "copy"
     CROP = "crop"
+    EYE = "eye"
     EYE_OFF = "eye-off"
     GRIP = "grip-vertical"
     IMAGE = "image"

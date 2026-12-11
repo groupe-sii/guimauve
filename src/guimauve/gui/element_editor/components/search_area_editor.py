@@ -3,11 +3,11 @@
 from typing import Any
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtWidgets import QComboBox, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QWidget
 
 from guimauve.enums import ScreenArea
 from guimauve.gui.element_editor.components.area_grid import AreaGrid, GridEntry, mini_screen
-from guimauve.gui.element_editor.components.buttons import text_icon_button
+from guimauve.gui.element_editor.components.buttons import IconButton, text_icon_button
 from guimauve.gui.element_editor.components.editors import (
     SEPARATOR,
     ComboEditor,
@@ -20,6 +20,7 @@ from guimauve.gui.element_editor.theme import METRICS, Icon, ThemeManager
 from guimauve.models.area import Area
 
 DRAW = "Draw on screen"
+PREVIEW = "Show on screen"
 
 _GROUPS = (
     (ScreenArea.FULL,),
@@ -71,10 +72,12 @@ class SearchAreaEditor(ComboEditor):
     """The parts of the screen by group, each with its mini screen; a custom area keeps its own entry, with its
     coordinates in the tooltip. The list opens as a grid of mini screens.
 
-    A button under the list asks to draw a custom area on screen; it shows once set_draw says whether it can.
+    Under the list, a button asks to draw a custom area on screen, and one beside it to show the area on screen; they
+    show once set_draw says whether the screens can be captured.
     """
 
     draw_requested = Signal()
+    preview_requested = Signal()
 
     def __init__(self, theme: ThemeManager, parent: QWidget | None = None):
         self._theme = theme  # read by _make_combo, which the base class calls
@@ -83,17 +86,25 @@ class SearchAreaEditor(ComboEditor):
         self.draw = text_icon_button(DRAW, Icon.SQUARE_DASHED, theme)
         self.draw.setObjectName("drawSearchArea")
         self.draw.clicked.connect(self.draw_requested)
-        self.draw.hide()
-        self.add_below(self.draw)
-        layout = self.layout()
-        assert layout is not None
-        layout.setAlignment(self.draw, Qt.AlignmentFlag.AlignLeft)
+        self.preview = IconButton(Icon.EYE, theme, PREVIEW)
+        self.preview.setObjectName("showSearchArea")
+        self.preview.clicked.connect(self.preview_requested)
+        self._buttons = QWidget()
+        row = QHBoxLayout(self._buttons)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.draw)
+        row.addWidget(self.preview)
+        row.addStretch()
+        self._buttons.hide()
+        self.add_below(self._buttons)
 
     def set_draw(self, unavailable: str | None) -> None:
-        """Shows the button, disabled with the reason when nothing can be drawn."""
-        self.draw.show()
+        """Shows the buttons, disabled with the reason when the screens cannot be captured."""
+        self._buttons.show()
         self.draw.setEnabled(unavailable is None)
         self.draw.setToolTip(unavailable or "")
+        self.preview.setEnabled(unavailable is None)
+        self.preview.setToolTip(unavailable or PREVIEW)
 
     def refresh(self) -> None:
         super().refresh()

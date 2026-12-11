@@ -1,6 +1,6 @@
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QLabel, QPushButton
+from PySide6.QtWidgets import QComboBox, QDoubleSpinBox, QLabel, QPushButton, QToolButton
 
 from guimauve.gui.element_editor.components import Badge, CountBadge, Disclosure, PropertyField, Section
 from guimauve.gui.element_editor.panels import FieldBinding, Inspector
@@ -162,16 +162,33 @@ def test_no_pick_on_screen_without_picker(store, show):
 
 
 class _AreaPicker:
-    """Draws the area it is given, at once."""
+    """Draws the area it is given, at once, and keeps the areas it shows."""
 
     unavailable = None
 
     def __init__(self, area):
-        self.area, self.screens = area, []
+        self.area, self.screens, self.shown = area, [], []
 
     def pick_area(self, screen, done):
         self.screens.append(screen)
         done(self.area)
+
+    def show_area(self, screen, area):
+        self.shown.append((screen, area))
+
+
+def test_show_the_search_area_as_the_field_shows_it(store, theme, qtbot):
+    store.set_field(ELEMENT, "screen", 2)
+    store.set_field(ELEMENT, "search_area", Area(left=10, top=20, right=300, bottom=200))
+    picker = _AreaPicker(None)
+    inspector = Inspector(store, theme, picker)
+    qtbot.addWidget(inspector)
+
+    inspector.findChild(QToolButton, "showSearchArea").click()
+
+    # The code sets the area of this call, over the one saved: the field shows it, the run uses it
+    assert picker.shown == [(2, Area(left=0, top=0, right=1920, bottom=540))]
+    assert store.document.element.search_area == Area(left=10, top=20, right=300, bottom=200)  # nothing changed
 
 
 def test_draw_the_search_area(store, theme, qtbot):
