@@ -48,7 +48,7 @@ class FieldBinding:
 
     A continuous edit, such as dragging a slider, is one undo step: a gesture runs from edit_started to
     edit_finished. An axis of the fixed position sets its two fields as one step. With a picker, the search area can
-    be drawn on the screens it applies to.
+    be drawn on the screens it applies to, and shown on them.
 
     :param owner: ELEMENT, or the key of a variant.
     """
@@ -70,6 +70,7 @@ class FieldBinding:
         self.field.edit_finished.connect(self._finish_gesture)
         if isinstance(self.field.editor, SearchAreaEditor) and picker is not None:
             self.field.editor.draw_requested.connect(self._draw)
+            self.field.editor.preview_requested.connect(self._preview)
 
     def refresh(self, values: Values) -> FieldState:
         """Shows the state of the field; values are the resolved ones of the owner, for the display rules."""
@@ -116,6 +117,13 @@ class FieldBinding:
         screen = store.resolve("screen", self._owner).value
         label = self.descriptor.label
         picker.pick_area(screen, lambda area: store.set_field(self._owner, self.descriptor.key, area, label))
+
+    def _preview(self) -> None:
+        """Shows the search area of the owner, as the field shows it, on its screens."""
+        store, picker = self._store, self._picker
+        assert picker is not None
+        screen = store.resolve("screen", self._owner).value
+        picker.show_area(screen, store.resolve(self.descriptor.key, self._owner).value)
 
     def _start_gesture(self) -> None:
         self._gesture = self._store.new_gesture()

@@ -84,6 +84,28 @@ def test_draw_button_unavailable(editor):
     assert editor.draw.toolTip() == "No display"
 
 
+def test_show_button_hidden_until_set(editor):
+    assert not editor.preview.isVisible()
+
+
+def test_show_button_right_of_draw(editor, qtbot):
+    editor.set_draw(None)
+
+    assert editor.preview.isVisible() and editor.preview.isEnabled()
+    assert editor.preview.toolTip() == "Show on screen"
+    assert editor.preview.geometry().left() >= editor.draw.geometry().right()
+    assert editor.preview.geometry().center().y() == editor.draw.geometry().center().y()
+    with qtbot.waitSignal(editor.preview_requested):
+        editor.preview.click()
+
+
+def test_show_button_unavailable(editor):
+    editor.set_draw("No display")
+
+    assert not editor.preview.isEnabled()
+    assert editor.preview.toolTip() == "No display"
+
+
 def test_each_part_has_its_mini_screen(editor):
     icons = [not combo(editor).itemIcon(index).isNull() for index in range(combo(editor).count())]
 
