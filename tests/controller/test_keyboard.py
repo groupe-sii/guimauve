@@ -9,9 +9,9 @@ def test_type_pastes_whole_text_without_interval(controller, inputs):
 
 
 def test_type_types_char_by_char_with_interval(controller, inputs, sleeps):
-    controller.type("abc", interval=0.1)
+    controller.type("abc", interval=0.25)
     assert inputs() == [("type", "a"), ("type", "b"), ("type", "c")]
-    assert sleeps.count(0.1) == 3
+    assert sleeps.count(0.25) == 3
 
 
 def test_press_single_key(controller, inputs):
@@ -32,8 +32,8 @@ def test_press_combination_releases_in_reverse_order(controller, inputs):
 
 
 def test_press_waits_interval_after_each_key_down(controller, sleeps):
-    controller.press(Key.CTRL, Key.ESC, interval=0.1)
-    assert sleeps.count(0.1) == 2
+    controller.press(Key.CTRL, Key.ESC, interval=0.25)
+    assert sleeps.count(0.25) == 2
 
 
 def test_down_accepts_keys_and_buttons(controller, inputs):

@@ -129,6 +129,11 @@ def test_sleep_argument_does_not_change_pause_after_move(make_controller, sleeps
     assert pauses(sleeps) == [0.2, 0.5]
 
 
+def test_default_sleep_after_an_action(controller, sleeps):
+    controller.click(on=at(10, 20))
+    assert pauses(sleeps) == [0.1, 0.1]
+
+
 @pytest.fixture
 def timeline(fake_driver, monkeypatch):
     """The driver calls with the delays among them, in order."""

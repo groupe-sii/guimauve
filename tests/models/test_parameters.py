@@ -140,6 +140,10 @@ def test_pause_shortcut_dumps_by_name():
     assert p.to_dict(json_mode=True)["pause_shortcut"] == ["CTRL", "SHIFT"]
 
 
+def test_sleep_defaults_to_a_tenth_of_a_second():
+    assert Parameters().sleep == 0.1
+
+
 def test_sleep_zero_is_allowed():
     assert Parameters(sleep=0.0).resolve() == []
 
