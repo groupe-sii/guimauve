@@ -26,6 +26,18 @@ def handle_key(func):
     return wrapper
 
 
+def serialized(func):
+    """Runs the method alone on the client. The client answers one call at a time: a capture asked while another one
+    waits for the screen takes its answer, and the first one is never answered."""
+
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        with self._calls:
+            return func(self, *args, **kwargs)
+
+    return wrapper
+
+
 class VNCDriver(Driver):
     _active_clients: ClassVar[set[api.ThreadedVNCClientProxy]] = set()
     _lock = Lock()
@@ -37,7 +49,9 @@ class VNCDriver(Driver):
         self.password = password
         self._client = None
         self._mouse_position = 0, 0
+        self._calls = Lock()  # one call at a time on the client, whatever the thread
 
+    @serialized
     def capture(self, screen, area=None):
         file_ = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
         file_.close()
@@ -57,23 +71,29 @@ class VNCDriver(Driver):
         return []
 
     @handle_key
+    @serialized
     def key_down(self, key):
         self._client.keyDown(key)
 
     @handle_key
+    @serialized
     def key_up(self, key):
         self._client.keyUp(key)
 
+    @serialized
     def mouse_down(self, button):
         self._client.mouseDown(MOUSE_MAP[button])
 
+    @serialized
     def mouse_up(self, button):
         self._client.mouseUp(MOUSE_MAP[button])
 
+    @serialized
     def mouse_move(self, x, y):
         self._client.mouseMove(x, y)
         self._mouse_position = x, y
 
+    @serialized
     def mouse_scroll(self, v, h):
         if v > 0:
             for _ in range(v):
@@ -91,12 +111,14 @@ class VNCDriver(Driver):
     def mouse_position(self):
         return self._mouse_position
 
+    @serialized
     def paste(self, text):
         self._client.paste(text)
         self._client.keyDown("ctrl")
         self._client.keyPress("v")
         self._client.keyUp("ctrl")
 
+    @serialized
     def type(self, text):
         for char in text:
             self._client.keyPress(char)
@@ -115,6 +137,7 @@ class VNCDriver(Driver):
             VNCDriver._active_clients.add(self._client)
         logger.info("Connected to the VNC server %s", server, extra=fields(server=server))
 
+    @serialized
     def close(self):
         if self._client is None:
             return
