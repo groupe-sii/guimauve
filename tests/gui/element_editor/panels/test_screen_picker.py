@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QMessageBox, QWidget
 
 from guimauve.drivers.driver import Screen
 from guimauve.gui.element_editor.canvas.region import Region
@@ -70,11 +70,18 @@ class Session(QObject):
 
 @pytest.fixture
 def picker(qtbot):
-    def make(screens=SCREENS, fail=False):
+    Session.last = None
+
+    def make(screens=SCREENS, fail=False, fail_later=False):
+        captures = iter(range(1, 100))
+
         def provider(number):
             if fail:
                 raise RuntimeError("No display")
-            return np.zeros((10, 10, 3), np.uint8)
+            capture = next(captures)
+            if fail_later and capture > len(screens.numbers()):
+                raise RuntimeError("Driver lost")
+            return np.full((10, 10, 3), capture, np.uint8)  # each capture of a screen tells its rank
 
         window = QWidget()
         qtbot.addWidget(window)
@@ -85,36 +92,101 @@ def picker(qtbot):
     return make
 
 
-def test_pick_a_point(picker):
+def opened(qtbot) -> Session:
+    """The selection, once the screens are captured."""
+    qtbot.waitUntil(lambda: Session.last is not None, timeout=1000)
+    return Session.last
+
+
+def test_pick_a_point(picker, qtbot):
     points = []
 
     picker().pick_point(0, lambda x, y: points.append((x, y)))
-    assert set(Session.last.captures) == {1, 2}
-    assert Session.last.mode is POINT
-    Session.last.end(Selection(2, point=(10, 20)))
+    session = opened(qtbot)
+    assert set(session.captures) == {1, 2}
+    assert session.mode is POINT
+    session.end(Selection(2, point=(10, 20)))
 
     assert points == [(-1270, 120)]
 
 
-def test_draw_an_area(picker):
+def test_draw_an_area(picker, qtbot):
     areas = []
 
     picker().pick_area(2, areas.append)
-    assert set(Session.last.captures) == {2}
-    Session.last.end(Selection(2, area=Region(1, 2, 30, 40)))
+    session = opened(qtbot)
+    assert set(session.captures) == {2}
+    session.end(Selection(2, area=Region(1, 2, 30, 40)))
 
     assert areas == [Area(left=1, top=2, right=30, bottom=40)]
 
 
-def test_cancelled_gives_nothing(picker):
+def test_cancelled_gives_nothing(picker, qtbot):
     points = []
 
     picker().pick_point(None, lambda x, y: points.append((x, y)))
-    Session.last.end(None)
+    opened(qtbot).end(None)
 
     assert points == []
+
+
+def test_selection_on_screens_captured_now(picker, qtbot):
+    picker().pick_area(2, lambda area: None)
+
+    # The two screens were captured at opening, as captures 1 and 2: these are the next ones
+    assert int(opened(qtbot).captures[2][0, 0, 0]) > 2
+
+
+def test_each_selection_captures_again(picker, qtbot):
+    screen_picker = picker()
+
+    screen_picker.pick_area(2, lambda area: None)
+    first = opened(qtbot)
+    first.end(None)
+    Session.last = None
+    screen_picker.pick_area(2, lambda area: None)
+
+    assert int(opened(qtbot).captures[2][0, 0, 0]) > int(first.captures[2][0, 0, 0])
+
+
+def test_one_selection_at_a_time(picker, qtbot):
+    screen_picker = picker()
+
+    screen_picker.pick_area(2, lambda area: None)
+    screen_picker.pick_point(1, lambda x, y: None)
+    session = opened(qtbot)
+    qtbot.wait(50)
+
+    assert Session.last is session
+    assert session.mode is AREA
+    assert screen_picker.is_busy()
+    session.end(None)
+    assert not screen_picker.is_busy()
+
+
+def test_failed_capture_is_reported(picker, qtbot, monkeypatch):
+    warnings = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda parent, title, text: warnings.append(text))
+    screen_picker = picker(fail_later=True)
+
+    screen_picker.pick_area(2, lambda area: None)
+    qtbot.waitUntil(lambda: bool(warnings), timeout=1000)
+
+    assert warnings == ["Capture failed: Driver lost"]
+    assert Session.last is None
+    assert not screen_picker.is_busy()
 
 
 def test_unavailable_without_initial_captures(picker):
     assert picker().unavailable is None
     assert picker(fail=True).unavailable == "No display"
+
+
+def test_nothing_captured_when_unavailable(picker, qtbot):
+    screen_picker = picker(fail=True)
+
+    screen_picker.pick_area(2, lambda area: None)
+    qtbot.wait(50)
+
+    assert Session.last is None
+    assert not screen_picker.is_busy()
