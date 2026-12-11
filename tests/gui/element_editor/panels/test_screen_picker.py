@@ -113,6 +113,7 @@ class View(QObject):
 def picker(qtbot):
     Session.last = None
     View.last = None
+    made = []  # kept for the whole test, as the editor keeps its picker: else collected while it captures
 
     def make(screens=SCREENS, fail=False, fail_later=False):
         captures = iter(range(1, 100))
@@ -129,7 +130,8 @@ def picker(qtbot):
         qtbot.addWidget(window)
         service = CaptureService(provider, screens)
         service.take_initial()
-        return ScreenPicker(service, window, Session, View)
+        made.append(screen_picker := ScreenPicker(service, window, Session, View))
+        return screen_picker
 
     return make
 
