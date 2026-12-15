@@ -32,6 +32,7 @@ from guimauve.detection.locate import (
 )
 from guimauve.detection.locate import locate_text as locate_text_on_screens
 from guimauve.detection.ocr import Ocr
+from guimauve.detection.shared_captures import SharedCaptures
 from guimauve.drivers.driver import Driver
 from guimauve.drivers.pausable_driver import PausableDriver
 from guimauve.drivers.vnc.driver import VNCDriver
@@ -813,12 +814,15 @@ class Controller:
         module = importlib.import_module(f"guimauve.data.{element.alias}")
         setattr(module.Elements, element.name, element)
 
-    def _locate_element(self, element: Element | None = None) -> list[Match]:
+    def _locate_element(
+        self, element: Element | None = None, grab: Callable[[int], np.ndarray] | None = None
+    ) -> list[Match]:
+        """Locates an element on the screens captured by grab, the driver by default."""
         if element is None:
             return []
 
         self._report_ignored_screens(element.screen)
-        report = locate_element(element, self._driver.capture, self._driver.screens(), self.mouse_position)
+        report = locate_element(element, grab or self._driver.capture, self._driver.screens(), self.mouse_position)
         self._report_unfit_screens(element, report)
         if report.fixed_position and element.name not in self._detections:
             target = report.matches[0].target
@@ -910,18 +914,33 @@ class Controller:
         if duplicates := sorted({name for name in names if names.count(name) > 1}):
             raise ValueError(f"Cannot wait on several elements with the same name: {', '.join(duplicates)}.")
 
+        # The elements are searched at the same time, on the same captures: a capture is taken when an element has
+        # searched the latest one, and shared with the elements asking meanwhile
+        captures = SharedCaptures(self._driver.capture)
         results = {}
         with ThreadPoolExecutor() as executor:
             futures = {
-                **{executor.submit(self._check_element, element, True): element for element in on or []},
-                **{executor.submit(self._check_element, element, False): element for element in off or []},
+                **{
+                    executor.submit(self._check_element, element, True, captures.grabber()): element
+                    for element in on or []
+                },
+                **{
+                    executor.submit(self._check_element, element, False, captures.grabber()): element
+                    for element in off or []
+                },
             }
             for future, element in futures.items():
                 results[element.name] = ElementResult(*future.result())
 
         return WaitResult(results)
 
-    def _check_element(self, element: Element, on_screen: bool) -> tuple[bool, float | None, Match | None]:
+    def _check_element(
+        self, element: Element, on_screen: bool, grab: Callable[[int], np.ndarray] | None = None
+    ) -> tuple[bool, float | None, Match | None]:
+        """Searches an element until it is on screen, or gone, or its timeout ends.
+
+        :param grab: Gives the captures to search, a newer one at each search; the driver by default.
+        """
         start = time.perf_counter()
         suspended_at_start = self._driver.suspended_time
         assert element.timeout is not None
@@ -930,7 +949,7 @@ class Controller:
         while (
             current := time.perf_counter() - start - (self._driver.suspended_time - suspended_at_start)
         ) < element.timeout:
-            matches = self._locate_element(element=element)
+            matches = self._locate_element(element=element, grab=grab)
             searches += 1
             if on_screen and matches:
                 try:
