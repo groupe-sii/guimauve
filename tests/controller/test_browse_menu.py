@@ -57,16 +57,16 @@ def screen(fake_driver, monkeypatch):
 
 @pytest.fixture
 def found(detectors):
-    """The template detector finds the item.
+    """The template detector finds the item, on the whole screen only when whole is set.
 
     :return: The search areas it was asked to search, in order.
     """
     areas = []
 
-    def make():
+    def make(whole=False):
         def locate(needle, haystack, **kwargs):
             areas.append(kwargs.get("area"))
-            return [OPENER]
+            return [OPENER] if not whole or is_whole(kwargs.get("area")) else []
 
         detectors["template"].locate = locate
         return areas
@@ -89,6 +89,17 @@ def test_waits_for_the_menu_to_open_and_settle(controller, screen, found, needle
     assert (left, top) <= (90, 8)
     assert 300 <= left + width <= 320
     assert 200 <= top + height <= 220
+
+
+def test_searches_the_whole_screen_when_the_menu_misses_the_item(controller, screen, found, needle_path, inputs):
+    screen(OPEN)
+    areas = found(whole=True)  # the item is outside the region that changed
+
+    controller.browse_menu(item(needle_path, "menu"), item(needle_path, "entry"))
+
+    assert any(not is_whole(area) for area in areas)  # searched in the menu first
+    assert is_whole(areas[-1])
+    assert [call[0] for call in inputs()].count("mouse_down") == 2  # the item is clicked
 
 
 def test_searches_the_whole_screen_when_no_menu_shows(controller, screen, found, needle_path, monkeypatch):

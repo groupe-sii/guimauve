@@ -560,6 +560,8 @@ class Controller:
                 "mouse_direction": directions[menu.value if is_last else (idx + 1) % 2],
                 "screen": screen,
             }
+            if search_area is not None and self._missing_from(element(**overrides, search_area=search_area), after):
+                search_area = None  # the menu found is not the one that holds the element: the whole screen
             if search_area is not None:
                 overrides["search_area"] = search_area
 
@@ -604,6 +606,13 @@ class Controller:
                 )
                 return after, region
             sleep_(POLL_INTERVAL)
+
+    def _missing_from(self, element: Element, image: np.ndarray) -> bool:
+        """Whether a defined element is not found on an image of its screen, in one search; an element the action
+        will report, not defined or invalid, is not missing."""
+        if element.is_new or element.resolve():
+            return False
+        return not self._locate_element(self._update(element), grab=lambda _: image)
 
     @contextmanager
     def _acting(self, action: str):
