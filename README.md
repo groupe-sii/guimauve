@@ -20,6 +20,7 @@ The library bridges the gap between visual recognition and code by treating scre
 ## Table of Contents
 
 **Setup**
+- [Installation](#installation)
 - [Prerequisites](#prerequisites)
 - [OCR Models](#ocr-models)
 
@@ -56,10 +57,34 @@ The library bridges the gap between visual recognition and code by treating scre
 
 ---
 
+## Installation
+
+```bash
+pip install guimauve
+```
+
+The base install drives the local machine with image detection (template and feature matching). The heavier parts are optional extras:
+
+| Extra | Brings | Needed for |
+|---|---|---|
+| `vnc` | vncdotool | VNC mode |
+| `ocr` | PaddleOCR, PaddlePaddle | Text variants, `use_ocr`, `Controller.read_text` and `Controller.locate_text` |
+| `gui` | PySide6 | The element and replay editors: `guimauve data edit` and the debug mode |
+| `all` | All of the above | |
+
+```bash
+pip install "guimauve[ocr,gui]"
+pip install "guimauve[all]"
+```
+
+Using a part whose extra is missing raises a `MissingExtraError` (an `ImportError`) naming the extra to install.
+
+---
+
 ## Prerequisites
 
 - OS: Windows, or Linux with an X11 session
-- CPU: x86-64 with AVX, required by PaddlePaddle for the OCR. In a virtual machine, check that the guest sees it (`grep -w avx /proc/cpuinfo` on Linux): VirtualBox running on Hyper-V often hides it
+- CPU: x86-64 with AVX, required by PaddlePaddle for the OCR (`ocr` extra). In a virtual machine, check that the guest sees it (`grep -w avx /proc/cpuinfo` on Linux): VirtualBox running on Hyper-V often hides it
 
 ### Linux
 

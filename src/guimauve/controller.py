@@ -26,16 +26,15 @@ from guimauve.detection.locate import (
     LocateReport,
     crop_screen,
     locate_element,
+    new_ocr,
     screen_at,
     screen_origin,
     to_area,
 )
 from guimauve.detection.locate import locate_text as locate_text_on_screens
-from guimauve.detection.ocr import Ocr
 from guimauve.detection.shared_captures import SharedCaptures
 from guimauve.drivers.driver import Driver
 from guimauve.drivers.pausable_driver import PausableDriver
-from guimauve.drivers.vnc.driver import VNCDriver
 from guimauve.enums import Button, Key, Menu, MouseDirection, OcrFidelity, ScreenArea
 from guimauve.gui import legacy_editor_enabled
 from guimauve.gui.element_editor import EditorResult, ResumeMode
@@ -81,7 +80,14 @@ def _local_driver() -> Driver:
     return LocalDriver()
 
 
-DRIVERS: dict[str, Callable[..., Driver]] = {"local": _local_driver, "vnc": VNCDriver}
+def _vnc_driver(**params: Any) -> Driver:
+    # Imported on use: it needs the vnc extra
+    from guimauve.drivers.vnc.driver import VNCDriver
+
+    return VNCDriver(**params)
+
+
+DRIVERS: dict[str, Callable[..., Driver]] = {"local": _local_driver, "vnc": _vnc_driver}
 
 
 def get_elements_kwargs(kwargs: dict) -> dict[str, Sequence[Element]]:
@@ -379,7 +385,7 @@ class Controller:
         """
         with self._acting("read_text") as level:
             start = time.perf_counter()
-            text = Ocr().read_text_on_image(self.screenshot(screen=screen, screen_area=screen_area), fidelity)
+            text = new_ocr().read_text_on_image(self.screenshot(screen=screen, screen_area=screen_area), fidelity)
             duration = time.perf_counter() - start
             logger.log(
                 level,

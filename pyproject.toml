@@ -21,15 +21,18 @@ dependencies = [
     "pydantic>=2",
     "pynput",
     "pyperclip",
-    "PySide6-Essentials",
     "PyYAML",
-    "vncdotool",
-    "paddleocr==3.7.0",
-    "paddlepaddle>=3.3.1",
 ]
+
+[project.optional-dependencies]
+vnc = ["vncdotool"]
+ocr = ["paddleocr==3.7.0", "paddlepaddle>=3.3.1"]
+gui = ["PySide6-Essentials"]
+all = ["guimauve[vnc,ocr,gui]"]
 
 [dependency-groups]
 dev = [
+    "guimauve[all]",
     "pytest",
     "pytest-cov",
     "ruff",

@@ -15,6 +15,9 @@ import numpy as np
 from guimauve.detection.detector import Detector, Match
 from guimauve.enums import OcrFidelity
 from guimauve.log import fields
+from guimauve.utils.extras import require_extra
+
+require_extra("ocr", "OCR")
 
 # Models are vendored under this directory. PaddleX reads its cache location once, at import
 # time, so the env var must be set before paddleocr/paddlex is imported anywhere in the process.

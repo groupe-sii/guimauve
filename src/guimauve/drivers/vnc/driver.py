@@ -6,12 +6,16 @@ from threading import Lock
 from typing import ClassVar
 
 import cv2 as cv
-from twisted.internet import reactor as _reactor
-from vncdotool import api, client
 
 from guimauve.drivers.driver import Driver
 from guimauve.drivers.vnc.bindings import KEY_MAP, MOUSE_MAP
 from guimauve.log import fields
+from guimauve.utils.extras import require_extra
+
+require_extra("vnc", "The VNC driver")
+
+from twisted.internet import reactor as _reactor  # noqa: E402
+from vncdotool import api, client  # noqa: E402
 
 logger = logging.getLogger(__name__)
 

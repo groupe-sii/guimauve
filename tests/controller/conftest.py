@@ -44,6 +44,6 @@ def inputs(fake_driver):
 
 @pytest.fixture
 def ocr(ocr, monkeypatch):
-    """Also replaces the Ocr class the controller uses directly, for read_text and locate_text."""
-    monkeypatch.setattr(controller_module, "Ocr", ocr)
+    """Also replaces the OCR engine the controller uses directly, for read_text."""
+    monkeypatch.setattr(controller_module, "new_ocr", ocr)
     return ocr
