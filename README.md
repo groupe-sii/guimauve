@@ -574,6 +574,14 @@ text = ui.read_text(screen=2)
 text = ui.read_text(fidelity=OcrFidelity.FAST)   # trade accuracy for speed
 ```
 
+The OCR finds blocks of text, each a line or a part of one, and `read_text` orders them by their top edge only. Blocks side by side are therefore not read left to right: in a table or a form, a label and its value end up on separate lines, in the order of their tops, which may differ by a pixel. For instance, a table with the labels `Roll`, `Pitch`, `Yaw` and their values in a column on the right may read as `Roll\nPitch\nYaw\n0°\n…`. To read such a layout, read each value on its own with `screen_area`:
+
+```python
+from guimauve import Area
+
+roll = ui.read_text(screen_area=Area(left=1200, top=300, right=1300, bottom=330))
+```
+
 #### `locate_text(text, *, screen=None, screen_area=None, fidelity=OcrFidelity.FAST, confidence_threshold=0.8) -> list[Match]`
 
 Finds every occurrence of `text` on one or several screens (or within a specific `Area`/`ScreenArea`, applied to each screen). `screen` accepts a number or a list, as for [Screens](#screens), and defaults to the default screen(s). Text is fuzzy-matched and case-insensitive — it also matches a substring of a longer line, or a phrase spanning a few stacked lines. Unlike image variants, there is no reference size to compare against, so matches are accepted regardless of the text's rendered size. Returns a list of `Match(box, target, confidence)` in desktop coordinates, where `target` is the center of the matched text.
