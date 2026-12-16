@@ -65,6 +65,10 @@ SleepType: TypeAlias = int | float | None
 Elements: TypeAlias = Element | Iterable[Element] | None
 
 POLL_INTERVAL = 0.05
+MENU_TIMEOUT = 2.0
+"""Seconds browse_menu waits for a menu to show and stop changing, before searching the next element anyway."""
+MENU_DILATION = 20
+"""Pixels the changes are grown by, to gather the items of a menu into one region."""
 CLICK_HOLD = 0.05
 """Seconds a button stays pressed in a click, and between the clicks of a double or triple click: a press and a
 release sent at once may be merged by a KVM, which loses the click."""
@@ -173,12 +177,13 @@ class WaitResult:
 
 @dataclass(frozen=True)
 class Detection:
-    """How an element was found, for the logs."""
+    """How an element was found, for the logs, and the match, for browse_menu."""
 
     method: str | None
     variant: str | None = None
     screen: int | None = None
     confidence: float | None = None
+    match: Match | None = None
 
     @classmethod
     def of(cls, report: LocateReport, index: int) -> "Detection":
@@ -186,13 +191,13 @@ class Detection:
 
         :param report: Report of the search.
         :param index: Index of the match in the report.
-        :return: The method, variant, screen and confidence of the match.
+        :return: The method, variant, screen and confidence of the match, and the match.
         """
-        if report.fixed_position:
-            return cls("fixed position")
         match = report.matches[index]
+        if report.fixed_position:
+            return cls("fixed position", match=match)
         variant = report.variants[report.match_variants[index]]
-        return cls(variant.method, variant.variant.name, report.match_screens[index], round(match.confidence, 3))
+        return cls(variant.method, variant.variant.name, report.match_screens[index], round(match.confidence, 3), match)
 
     def __str__(self) -> str:
         parts = [self.method or "unknown method"]
@@ -532,21 +537,22 @@ class Controller:
         # Among several screens, the menu screen is only known once clicked: capture all screens before.
         screen = 0 if among else self._screen(wanted)
         before = self.screenshot(screen=screen)
-        self.click(on=elements[0])
-
         if len(elements) == 1:
+            self.click(on=elements[0], sleep=sleep)
             return
+        # The pause after opening a menu is the wait for it to show, not a fixed delay
+        self.click(on=elements[0], sleep=0)
 
         if among:
             screen = screen_at(self.mouse_position, screens) or self._screen(wanted)
             before = crop_screen(before, screens, screen)
 
         search_area = None
+        opener = elements[0]
         for idx, element in enumerate(elements[1:], start=menu.value):
-            after = self.screenshot(screen=screen)
-            changed = diff_area(before, after)
-            if changed:
-                x, y, w, h = changed
+            after, opened = self._wait_for_menu(screen, before, opener)
+            if opened:
+                x, y, w, h = opened
                 search_area = Area(left=x, top=y, right=x + w, bottom=y + h)
 
             is_last = idx == menu.value + len(elements) - 2
@@ -557,11 +563,47 @@ class Controller:
             if search_area is not None:
                 overrides["search_area"] = search_area
 
-            before = after
+            before, opener = after, element
             if is_last:
-                self.click(on=element(**overrides))
+                self.click(on=element(**overrides), sleep=sleep)
             else:
-                self.move(on=element(**overrides))
+                self.move(on=element(**overrides), sleep=0)
+
+    def _wait_for_menu(
+        self, screen: int, before: np.ndarray, opener: Element
+    ) -> tuple[np.ndarray, tuple[int, int, int, int] | None]:
+        """Waits for the menu an element opens to show, then to stop changing, as an animation draws it.
+
+        The menu is the largest region changed since before that is taller than the element: the highlight of the
+        element, one row high, is left out. Without the size of the element, any change counts.
+
+        :param screen: Screen of the menu, as before.
+        :param before: Image of the screen before the element was clicked or hovered.
+        :param opener: Element clicked or hovered, already found.
+        :return: The last image of the screen, and the region of the menu, xywh; None if none showed in time.
+        """
+        detection = self._detections.get(opener.name)
+        box = detection.match.box if detection is not None and detection.match is not None else None
+        taller_than = 2 * (box.bl.y - box.tl.y) + MENU_DILATION if box is not None else 0
+        start = time.perf_counter()
+        suspended_at_start = self._driver.suspended_time
+        last = None
+        while True:
+            after = self._driver.capture(screen)
+            region = diff_area(before, after, dilation_px=MENU_DILATION, taller_than=taller_than)
+            if region is not None and region == last:
+                return after, region
+            last = region
+            if time.perf_counter() - start - (self._driver.suspended_time - suspended_at_start) >= MENU_TIMEOUT:
+                logger.debug(
+                    "menu opened by %s: %s after %g s",
+                    opener.name,
+                    "still changing" if region else "not seen",
+                    MENU_TIMEOUT,
+                    extra=fields(element=opener.name, region=list(region) if region else None),
+                )
+                return after, region
+            sleep_(POLL_INTERVAL)
 
     @contextmanager
     def _acting(self, action: str):
