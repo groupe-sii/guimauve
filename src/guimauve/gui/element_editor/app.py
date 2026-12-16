@@ -2,15 +2,19 @@
 
 import sys
 
-from PySide6.QtCore import QEventLoop, QSettings
-from PySide6.QtWidgets import QApplication
+from guimauve.utils.extras import require_extra
 
-from guimauve.gui.element_editor.contract import Context, EditorResult
-from guimauve.gui.element_editor.services import CaptureService
-from guimauve.gui.element_editor.state import Document, Store
-from guimauve.gui.element_editor.system import ScreenMap, keep_on_top, wait_until_hidden
-from guimauve.gui.element_editor.theme import ThemeManager, logo
-from guimauve.gui.element_editor.window import EditorWindow
+require_extra("gui", "The element editor")
+
+from PySide6.QtCore import QEventLoop, QSettings  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from guimauve.gui.element_editor.contract import Context, EditorResult  # noqa: E402
+from guimauve.gui.element_editor.services import CaptureService  # noqa: E402
+from guimauve.gui.element_editor.state import Document, Store  # noqa: E402
+from guimauve.gui.element_editor.system import ScreenMap, keep_on_top, wait_until_hidden  # noqa: E402
+from guimauve.gui.element_editor.theme import ThemeManager, logo  # noqa: E402
+from guimauve.gui.element_editor.window import EditorWindow  # noqa: E402
 
 SETTINGS = ("guimauve", "element_editor")
 

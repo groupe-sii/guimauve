@@ -1,12 +1,12 @@
 import logging
 import time
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from guimauve.detection.detector import Box, Match, Point
+from guimauve.detection.detector import Box, Detector, Match, Point
 from guimauve.detection.feature_matching import FeatureMatching
-from guimauve.detection.ocr import Ocr
 from guimauve.detection.report import LocateReport, VariantReport, VariantStatus
 from guimauve.detection.sort import sort_ranked
 from guimauve.detection.template_matching import TemplateMatching
@@ -17,10 +17,24 @@ from guimauve.models.area import Area
 from guimauve.models.element import Element
 from guimauve.models.variant import ImageVariant, Target, TextVariant, Variant
 
-DETECTORS: dict[str, type[TemplateMatching] | type[FeatureMatching] | type[Ocr]] = {
+if TYPE_CHECKING:
+    from guimauve.detection.ocr import Ocr
+
+
+def new_ocr() -> "Ocr":
+    """Gives the OCR engine, imported on use: it needs the ocr extra.
+
+    :raises MissingExtraError: If the ocr extra is not installed.
+    """
+    from guimauve.detection.ocr import Ocr
+
+    return Ocr()
+
+
+DETECTORS: dict[str, Callable[[], Detector]] = {
     "template": TemplateMatching,
     "feature": FeatureMatching,
-    "ocr": Ocr,
+    "ocr": new_ocr,
 }
 
 logger = logging.getLogger(__name__)
@@ -196,7 +210,7 @@ def locate_text(
     for number in screens_to_search(screen, screens):
         image = grab(number)
         area = to_area(screen_area, image, number)
-        found = Ocr().locate_text_on_image(
+        found = new_ocr().locate_text_on_image(
             image, text, fidelity, confidence_threshold, area=area.as_xywh() if area else None
         )
         logger.debug(
@@ -381,7 +395,7 @@ def _locate_text(variant: TextVariant, image: np.ndarray) -> VariantReport:
         raise ValueError(f"Text variant '{variant.name}' must be resolved before being located")
 
     search_area = to_area(variant.search_area, image)
-    matches = Ocr().locate_text_on_image(
+    matches = new_ocr().locate_text_on_image(
         image,
         variant.text,
         fidelity,

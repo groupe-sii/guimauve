@@ -6,14 +6,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
-from PySide6.QtCore import QLocale, Qt
-from PySide6.QtWidgets import QApplication, QStyleFactory
+from guimauve.utils.extras import require_extra
 
-from guimauve.gui.element_editor_legacy.icons import icons
-from guimauve.gui.element_editor_legacy.main_window import MainWindow
-from guimauve.gui.element_editor_legacy.widgets.overlay_manager import OverlayManager
-from guimauve.models.element import Element
-from guimauve.models.parameters import DefaultProperties
+require_extra("gui", "The element editor")
+
+from PySide6.QtCore import QLocale, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QStyleFactory  # noqa: E402
+
+from guimauve.gui.element_editor_legacy.icons import icons  # noqa: E402
+from guimauve.gui.element_editor_legacy.main_window import MainWindow  # noqa: E402
+from guimauve.gui.element_editor_legacy.widgets.overlay_manager import OverlayManager  # noqa: E402
+from guimauve.models.element import Element  # noqa: E402
+from guimauve.models.parameters import DefaultProperties  # noqa: E402
 
 QLocale.setDefault(QLocale.c())
 

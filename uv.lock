@@ -727,19 +727,34 @@ dependencies = [
     { name = "mss" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
-    { name = "paddleocr" },
-    { name = "paddlepaddle" },
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pynput" },
     { name = "pyperclip" },
-    { name = "pyside6-essentials" },
     { name = "pyyaml" },
+]
+
+[package.optional-dependencies]
+all = [
+    { name = "paddleocr" },
+    { name = "paddlepaddle" },
+    { name = "pyside6-essentials" },
+    { name = "vncdotool" },
+]
+gui = [
+    { name = "pyside6-essentials" },
+]
+ocr = [
+    { name = "paddleocr" },
+    { name = "paddlepaddle" },
+]
+vnc = [
     { name = "vncdotool" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "guimauve", extra = ["all"] },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -751,22 +766,25 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "guimauve", extras = ["vnc", "ocr", "gui"], marker = "extra == 'all'" },
     { name = "mss" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
-    { name = "paddleocr", specifier = "==3.7.0" },
-    { name = "paddlepaddle", specifier = ">=3.3.1" },
+    { name = "paddleocr", marker = "extra == 'ocr'", specifier = "==3.7.0" },
+    { name = "paddlepaddle", marker = "extra == 'ocr'", specifier = ">=3.3.1" },
     { name = "pillow" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pynput" },
     { name = "pyperclip" },
-    { name = "pyside6-essentials" },
+    { name = "pyside6-essentials", marker = "extra == 'gui'" },
     { name = "pyyaml" },
-    { name = "vncdotool" },
+    { name = "vncdotool", marker = "extra == 'vnc'" },
 ]
+provides-extras = ["vnc", "ocr", "gui", "all"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "guimauve", extras = ["all"] },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },

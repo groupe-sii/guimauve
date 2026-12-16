@@ -114,7 +114,7 @@ class FakeDetector:
 @pytest.fixture
 def detectors(monkeypatch):
     """Replaces every detector used for location with a FakeDetector, keyed by detection name."""
-    import guimauve.detection.locate as locate_module  # imported here: it loads the OCR engine
+    import guimauve.detection.locate as locate_module
 
     fakes = {name: FakeDetector() for name in locate_module.DETECTORS}
     for name, fake in fakes.items():
@@ -139,10 +139,10 @@ class FakeOcr:
 
 @pytest.fixture
 def ocr(monkeypatch):
-    """Replaces the Ocr class used for location with FakeOcr."""
-    import guimauve.detection.locate as locate_module  # imported here: it loads the OCR engine
+    """Replaces the OCR engine used for location with FakeOcr."""
+    import guimauve.detection.locate as locate_module
 
-    monkeypatch.setattr(locate_module, "Ocr", FakeOcr)
+    monkeypatch.setattr(locate_module, "new_ocr", FakeOcr)
     monkeypatch.setattr(FakeOcr, "calls", [])
     monkeypatch.setattr(FakeOcr, "matches", [])
     return FakeOcr

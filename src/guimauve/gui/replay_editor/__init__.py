@@ -3,11 +3,15 @@ import sys
 import time
 from typing import Optional
 
-from PySide6.QtGui import Qt
-from PySide6.QtWidgets import QApplication
+from guimauve.utils.extras import require_extra
 
-from guimauve.gui.replay_editor.main_window import MainWindow
-from guimauve.models.replay import Replay
+require_extra("gui", "The replay editor")
+
+from PySide6.QtGui import Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from guimauve.gui.replay_editor.main_window import MainWindow  # noqa: E402
+from guimauve.models.replay import Replay  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
