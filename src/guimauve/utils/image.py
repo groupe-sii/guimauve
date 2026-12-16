@@ -9,8 +9,13 @@ def diff_area(
     threshold: int = 30,
     dilation_px: int = 20,
     min_area: int = 200,
+    taller_than: int = 0,
 ) -> tuple[int, int, int, int] | None:
-    """Returns the xywh bounding box of the largest changed region between two screenshots, or None."""
+    """Returns the xywh bounding box of the largest changed region between two screenshots, or None.
+
+    :param taller_than: Height, in pixels, a region must exceed to count, its dilation included: e.g. to leave out the
+        highlight of a menu item, one row high, and keep the menu it opens.
+    """
     if before.shape != after.shape:
         return None
 
@@ -29,7 +34,7 @@ def diff_area(
     for contour in contours:
         x, y, w, h = cv.boundingRect(contour)
         area = w * h
-        if area >= min_area and area > best_area:
+        if area >= min_area and area > best_area and h > taller_than:
             best_rect = (x, y, w, h)
             best_area = area
 
