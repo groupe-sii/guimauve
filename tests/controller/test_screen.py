@@ -4,6 +4,7 @@ import cv2 as cv
 import numpy as np
 import pytest
 
+import guimauve.controller as controller_module
 from guimauve.detection.detector import Match, Point
 from guimauve.drivers.driver import Screen
 from guimauve.enums import OcrFidelity, ScreenArea
@@ -213,23 +214,41 @@ def test_scroll_until_compares_the_screen_under_the_mouse(
     assert screens == [2, 2]
 
 
+def spy_menus(controller, monkeypatch) -> list:
+    """Records the screen each menu is waited for on."""
+    screens, original = [], controller._wait_for_menu
+
+    def wait_for_menu(screen, before, opener):
+        screens.append(screen)
+        return original(screen, before, opener)
+
+    monkeypatch.setattr(controller, "_wait_for_menu", wait_for_menu)
+    return screens
+
+
+@pytest.fixture
+def no_menu_wait(monkeypatch):
+    """Gives up waiting for a menu at once: the screens of these tests never change."""
+    monkeypatch.setattr(controller_module, "MENU_TIMEOUT", 0)
+
+
 def test_browse_menu_stays_on_the_screen_of_its_first_element(
-    controller, desktop, detectors, needle_path, monkeypatch, inputs
+    controller, desktop, detectors, needle_path, monkeypatch, inputs, no_menu_wait
 ):
     found_on_screen_2(detectors)
-    screens = spy_screenshots(controller, monkeypatch)
+    screens, menus = spy_screenshots(controller, monkeypatch), spy_menus(controller, monkeypatch)
     controller.browse_menu(on(needle_path, "menu", [1, 2]), on(needle_path, "item", 1))
-    assert screens == [0, 2]  # all screens before the click, then the menu screen
+    assert (screens, menus) == ([0], [2])  # all screens before the click, then the menu screen
     assert [call[1:] for call in inputs() if call[0] == "mouse_move"][-1] == (-1270, 20)
 
 
 def test_browse_menu_captures_only_the_screen_of_a_single_screen_menu(
-    controller, desktop, detectors, needle_path, monkeypatch, inputs
+    controller, desktop, detectors, needle_path, monkeypatch, inputs, no_menu_wait
 ):
     found_on_screen_2(detectors)
-    screens = spy_screenshots(controller, monkeypatch)
+    screens, menus = spy_screenshots(controller, monkeypatch), spy_menus(controller, monkeypatch)
     controller.browse_menu(on(needle_path, "menu", 2), on(needle_path, "item", 1))
-    assert screens == [2, 2]
+    assert (screens, menus) == ([2], [2])
     assert [call[1:] for call in inputs() if call[0] == "mouse_move"][-1] == (-1270, 20)
 
 
