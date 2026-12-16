@@ -63,6 +63,20 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a uv run pytest
 
+  core-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install UV
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install guimauve without extras
+        run: uv sync --frozen --no-dev
+
+      - name: Check the core install
+        run: uv run --no-sync python .github/scripts/check_core_install.py
+
   build:
     runs-on: windows-latest
     steps:
