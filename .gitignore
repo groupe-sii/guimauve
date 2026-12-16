@@ -35,3 +35,6 @@ Thumbs.db
 doc/build/
 src/guimauve/data/
 src/guimauve/detection/paddleocr/
+
+# --- CLAUDE CODE ---
+.claude/settings.local.json

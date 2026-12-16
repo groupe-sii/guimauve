@@ -1,12 +1,31 @@
 name: 💡 Feature Request
 description: Suggest an idea for this project
-title: "[FEAT]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
         Have an idea to improve the library? We'd love to hear it.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: The part of guimauve involved, if you know it.
+      options:
+        - Editor
+        - Controller
+        - Detection (image matching, OCR)
+        - Driver — local
+        - Driver — VNC
+        - GUI
+        - Recorder
+        - Storage / models
+        - CLI
+        - Logging
+        - Not sure
+    validations:
+      required: true
 
   - type: textarea
     id: problem
@@ -24,6 +43,17 @@ body:
       description: A clear description of what you want to happen.
     validations:
       required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: How we will know it is done. One checkable point per line.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: false
 
   - type: textarea
     id: alternatives

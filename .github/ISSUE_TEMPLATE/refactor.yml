@@ -1,0 +1,50 @@
+name: 🔧 Refactor / Internal
+description: Code improvement with no behavior change, for maintainers
+labels: ["refactor", "internal"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Editor
+        - Controller
+        - Detection (image matching, OCR)
+        - Driver — local
+        - Driver — VNC
+        - GUI
+        - Recorder
+        - Storage / models
+        - CLI
+        - Logging
+        - CI / tooling
+        - Several
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current State
+      description: What is wrong with the code as it is (duplication, coupling, slowness, hard to test...).
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Change
+      description: What to change, and what must stay the same for users.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: How we will know it is done. One checkable point per line.
+      placeholder: |
+        - [ ] No change in the public API
+        - [ ] ...
+    validations:
+      required: false
