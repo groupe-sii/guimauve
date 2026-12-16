@@ -1,12 +1,31 @@
 name: 🐛 Bug Report
 description: Report a bug to help us improve
-title: "[BUG]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Thank you for taking the time to report this bug. Please fill out this form as accurately as possible.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: The part of guimauve involved, if you know it.
+      options:
+        - Editor
+        - Controller
+        - Detection (image matching, OCR)
+        - Driver — local
+        - Driver — VNC
+        - GUI
+        - Recorder
+        - Storage / models
+        - CLI
+        - Logging
+        - Not sure
+    validations:
+      required: true
 
   - type: textarea
     id: description
