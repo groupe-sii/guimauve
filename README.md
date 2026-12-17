@@ -32,6 +32,7 @@ The library bridges the gap between visual recognition and code by treating scre
   - [Screens](#screens)
   - [Variants](#variants)
   - [Dynamic Elements](#dynamic-elements)
+  - [Shortcuts](#shortcuts)
   - [Overriding Parameters per Call](#overriding-parameters-per-call)
 - [Data Structure (YAML)](#data-structure-yaml)
 
@@ -256,6 +257,38 @@ ui.click(on=offset)
 ```
 
 Dynamic elements support the same parameters as compiled ones but are not persisted to any data file.
+
+### Shortcuts
+
+For quick scripts and one-off actions, four shortcuts build an element from a single value. They are elements, so they
+work wherever an element does and take any element property as a keyword:
+
+```python
+from guimauve import Image, Offset, Position, Text
+
+ui.click(on=Position(120, 340))                # fixed position, on the default screen
+ui.click(on=Position(match.target, screen=0))  # a point, e.g. ui.mouse_position or match.target
+ui.move(on=Offset(0, 40, mouse_speed=500))     # relative to the mouse
+ui.click(on=Image("images/ok.png", timeout=5)) # one image variant, from a str or a Path
+ui.wait(on=Text("Saved", screen=2))            # one text variant
+
+# Overrides, as for any element
+ui.click(on=Text("OK")(search_area=ScreenArea.BOTTOM))
+```
+
+| Shortcut | Built as | Generated name |
+|---|---|---|
+| `Position(x, y)` or `Position(point)` | `x`, `y` | `(120, 340)` |
+| `Offset(dx, dy)` | `rel_x`, `rel_y` | `offset(0, 40)` |
+| `Image(path)` | one `ImageVariant` | `ok.png` |
+| `Text(text)` | one `TextVariant` | `text 'Saved'` |
+
+- The generated name shows in the logs and is the key of the element in a `WaitResult`. Pass `name=` to choose
+  another one, e.g. to tell apart two shortcuts with the same name in one `wait`.
+- The default parameters apply to them as to any element, and their own properties win.
+- They belong to no dataset: one that is not found or not valid raises an error, and never opens the editor.
+- Actions take only elements: a `str`, a tuple or a `Path` raises a `TypeError`. Write `Text("OK")` or
+  `Image("ok.png")` for a string, `Position(x, y)` for a tuple.
 
 ### Overriding Parameters per Call
 

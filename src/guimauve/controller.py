@@ -90,12 +90,27 @@ def _vnc_driver(**params: Any) -> Driver:
 DRIVERS: dict[str, Callable[..., Driver]] = {"local": _local_driver, "vnc": _vnc_driver}
 
 
+def require_element(param: str, value: Any) -> None:
+    """Refuses a value that is not an element, with the shortcuts to use instead.
+
+    :param param: Parameter of the action that received the value.
+    :param value: Value received.
+    """
+    if value is not None and not isinstance(value, Element):
+        raise TypeError(
+            f"{param} expects an Element, got {type(value).__name__} {value!r}: "
+            "use Image(...), Text(...), Position(...) or Offset(...)"
+        )
+
+
 def get_elements_kwargs(kwargs: dict) -> dict[str, Sequence[Element]]:
     elements: dict[str, Sequence[Element]] = {}
     for param in ("element", "on", "off"):
         if param in kwargs:
             elements_value = kwargs[param]
             elements[param] = elements_value if isinstance(elements_value, (tuple, list)) else [elements_value]
+            for element in elements[param]:
+                require_element(param, element)
 
     return elements
 
@@ -534,6 +549,8 @@ class Controller:
     def browse_menu(self, *elements: Element, menu: Menu = Menu.HORIZONTAL, sleep: SleepType = None) -> None:
         if not elements:
             return
+        for element in elements:
+            require_element("browse_menu", element)
 
         directions = [MouseDirection.XY_X, MouseDirection.XY_Y]
         # The menu opens on the screen of its first element; the next ones are searched on that screen.

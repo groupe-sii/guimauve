@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from guimauve.models.element import Element
     from guimauve.models.parameters import VNC, Checks, Parameters, ScreenCheck
     from guimauve.models.replay import Replay
+    from guimauve.models.shortcuts import Image, Offset, Position, Text
     from guimauve.models.variant import ImageVariant, TextVariant
 
 __all__ = [
@@ -33,6 +34,10 @@ __all__ = [
     "Area",
     "Data",
     "Element",
+    "Position",
+    "Offset",
+    "Image",
+    "Text",
     "Parameters",
     "VNC",
     "Checks",
@@ -56,6 +61,10 @@ _MAPPING = {
     "Area": "guimauve.models.area",
     "Data": "guimauve.models.data",
     "Element": "guimauve.models.element",
+    "Position": "guimauve.models.shortcuts",
+    "Offset": "guimauve.models.shortcuts",
+    "Image": "guimauve.models.shortcuts",
+    "Text": "guimauve.models.shortcuts",
     "Parameters": "guimauve.models.parameters",
     "VNC": "guimauve.models.parameters",
     "Checks": "guimauve.models.parameters",
