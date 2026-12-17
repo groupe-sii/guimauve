@@ -39,6 +39,7 @@ def test_core_modules_do_not_import_the_extras():
         import guimauve.cli
         import guimauve.controller
         import guimauve.detection.locate
+        from guimauve import Image, Offset, Position, Text
 
         print([module for module in {HEAVY_MODULES!r} if module in sys.modules])
         """
